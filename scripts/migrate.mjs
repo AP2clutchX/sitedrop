@@ -17,6 +17,12 @@ function postgresSsl(cs) {
 }
 const client = new pg.Client({ connectionString: conn, ssl: postgresSsl(conn) });
 await client.connect();
+const schema = process.env.DATABASE_SCHEMA?.trim() ?? "";
+if (/^[a-z_][a-z0-9_]*$/.test(schema)) {
+  await client.query('create schema if not exists "' + schema + '"');
+  await client.query('set search_path to "' + schema + '"');
+  console.log("migrate: using schema " + schema);
+}
 try {
   await client.query("set lock_timeout = '60s'");
   await client.query("select pg_advisory_lock(7272741)");

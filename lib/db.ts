@@ -18,7 +18,7 @@ export async function sql<T = Record<string, unknown>>(
 ): Promise<T[]> {
   await ready();
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, ssl: postgresSsl(databaseUrl), max: 5 });
+    cache.dbPool ??= createPool(databaseUrl);
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
   const building =
@@ -48,6 +48,35 @@ function postgresSsl(connectionString: string): false | { rejectUnauthorized: bo
   }
 }
 
+// Optional: keep this app's tables in their own Postgres schema (e.g. when sharing a database).
+function schemaName(): string {
+  const schema = process.env.DATABASE_SCHEMA?.trim() ?? "";
+  return /^[a-z_][a-z0-9_]*$/.test(schema) ? schema : "";
+}
+
+function createPool(connectionString: string): pg.Pool {
+  const schema = schemaName();
+  return new pg.Pool({
+    connectionString,
+    ssl: postgresSsl(connectionString),
+    max: 5,
+    ...(schema ? { options: "-c search_path=" + schema } : {}),
+  });
+}
+
+async function ensureSchema(): Promise<void> {
+  const schema = schemaName();
+  if (!schema) return;
+  // Create through a plain connection so it works even before the schema exists.
+  const client = new pg.Client({ connectionString: databaseUrl, ssl: postgresSsl(databaseUrl) });
+  await client.connect();
+  try {
+    await client.query('CREATE SCHEMA IF NOT EXISTS "' + schema + '"');
+  } finally {
+    await client.end();
+  }
+}
+
 async function ready(): Promise<void> {
   cache.dbReady ??= boot().catch((error: unknown) => {
     cache.dbReady = undefined;
@@ -58,7 +87,8 @@ async function ready(): Promise<void> {
 
 async function boot(): Promise<void> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, ssl: postgresSsl(databaseUrl), max: 5 });
+    cache.dbPool ??= createPool(databaseUrl);
+    await ensureSchema();
     await cache.dbPool.query(
       "CREATE TABLE IF NOT EXISTS schema_migrations (name text primary key, applied_at timestamptz not null default now())",
     );
