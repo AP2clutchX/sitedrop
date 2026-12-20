@@ -31,6 +31,8 @@ export type SiteModel = {
   hero: string;
   gallery: string[];
   priceLabel: string;
+  showGallery: boolean;
+  customGallery: boolean;
 };
 
 const ACCENTS: Record<string, string> = {
@@ -84,6 +86,21 @@ export function buildSiteModel(lead: Lead): SiteModel {
     tiers: copy.tiers,
     faqs: copy.faqs.map((faq) => ({ q: faq.q, a: faq.a(lead.name, lead.city) })),
     hero: photos.hero,
-    gallery: photos.gallery,
+    ...galleryFor(lead, photos.gallery),
   };
+}
+
+export function parseGalleryUrls(value: string | null | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(/\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^https?:\/\/[^\s]+$/i.test(line))
+    .slice(0, 3);
+}
+
+function galleryFor(lead: Lead, fallback: string[]): { gallery: string[]; showGallery: boolean; customGallery: boolean } {
+  const custom = parseGalleryUrls(lead.gallery_urls);
+  if (custom.length > 0) return { gallery: custom, showGallery: true, customGallery: true };
+  return { gallery: fallback, showGallery: lead.show_sample_gallery !== false, customGallery: false };
 }

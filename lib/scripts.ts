@@ -3,7 +3,7 @@ export function smsScript(input: {
   previewUrl: string;
   price?: string;
 }): string {
-  return `Hey ${input.name}, I came across your page on Google Maps and noticed you didn't have a website up yet, so I went ahead and built a custom preview for you: ${input.previewUrl}\n\nIt's already set up with your business details, service list, photos, and a quote form so customers can reach you easily. If you like it, it's ${input.price ?? "$249"} one-time (no monthly fees)—the second you claim it, the preview banner comes off, you get a simple step-by-step guide + your own editor to update your phone, prices, or hours anytime, and a 1-click download if you ever want to hook up your own .com domain. Zero pressure, just figured I'd send it over!`;
+  return `Hey ${input.name}, I came across your page on Google Maps and noticed you didn't have a website up yet, so I went ahead and built a custom preview for you: ${input.previewUrl}\n\nIt's already set up with your business details, service list, photos, and a quote form so customers can reach you easily, with sample photos you can swap for your own anytime. If you like it, it's ${input.price ?? "$249"} one-time (no monthly fees)—the second you claim it, the preview banner comes off, you get a simple step-by-step guide + your own editor to update your phone, prices, or hours anytime, and a 1-click download if you ever want to hook up your own .com domain. Zero pressure, just figured I'd send it over!`;
 }
 
 export function dmScript(input: {

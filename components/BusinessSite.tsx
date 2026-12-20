@@ -34,15 +34,31 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
       </section>
 
       <div className="site-wrap">
-        <section className="site-section">
-          <p className="sd-kicker">Recent work</p>
-          <h2>A closer look at the finish</h2>
-          <div className="site-gallery">
-            {site.gallery.map((src, index) => (
-              <img key={src} src={src} alt={`${site.name} work photo ${index + 1}`} />
-            ))}
-          </div>
-        </section>
+        {mode === "preview" || site.showGallery ? (
+          <section className="site-section">
+            {mode === "live" && site.customGallery ? (
+              <>
+                <p className="sd-kicker">Our work</p>
+                <h2>A closer look at our work</h2>
+              </>
+            ) : (
+              <>
+                <p className="sd-kicker">Sample photo layout</p>
+                <h2>Your own photos go right here</h2>
+                <p className="sd-muted site-gallery-note">
+                  {mode === "preview"
+                    ? "Preview placeholders — swap in your own photos or hide this gallery in 1 click after claiming."
+                    : "Sample photos — replace them with your own photo links or hide this gallery anytime in your editor."}
+                </p>
+              </>
+            )}
+            <div className="site-gallery">
+              {site.gallery.map((src, index) => (
+                <img key={src} src={src} alt={`${site.name} ${site.customGallery ? "work" : "sample"} photo ${index + 1}`} loading="lazy" referrerPolicy="no-referrer" />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="site-trust">
           <p className="sd-kicker">Why locals choose {site.name}</p>

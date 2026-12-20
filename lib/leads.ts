@@ -5,7 +5,7 @@ import { isNiche, isLeadStatus } from "./niches";
 import { isStateCode } from "./states";
 import type { Lead } from "./types";
 
-const LEAD_COLUMNS = `id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, created_at, updated_at`;
+const LEAD_COLUMNS = `id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, show_sample_gallery, gallery_urls, created_at, updated_at`;
 
 export async function listLeads(): Promise<Lead[]> {
   return sql<Lead>(`SELECT ${LEAD_COLUMNS} FROM leads ORDER BY state ASC, city ASC, name ASC`);
@@ -112,6 +112,8 @@ export type CustomizeInput = {
   hours: string;
   services: string;
   accent_color: string;
+  show_sample_gallery?: boolean;
+  gallery_urls?: string;
 };
 
 export async function customizeLead(slug: string, input: CustomizeInput): Promise<Lead | null> {
@@ -123,6 +125,17 @@ export async function customizeLead(slug: string, input: CustomizeInput): Promis
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email.");
   const accent = input.accent_color.trim();
   if (accent && !/^#[0-9a-fA-F]{6}$/.test(accent)) throw new Error("Accent color must be a hex value like #1F6F5B.");
+  const galleryLines = (input.gallery_urls ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  for (const line of galleryLines) {
+    if (!/^https?:\/\/[^\s]+$/i.test(line) || line.length > 500) {
+      throw new Error("Photo links must be full image URLs starting with https://");
+    }
+  }
+  const galleryUrls = galleryLines.join("\n");
   const services = input.services
     .split("\n")
     .map((line) => line.trim())
@@ -131,7 +144,8 @@ export async function customizeLead(slug: string, input: CustomizeInput): Promis
     .join("\n");
   const rows = await sql<Lead>(
     `UPDATE leads
-     SET name = $2, tagline = $3, phone = $4, email = $5, address = $6, hours = $7, services = $8, accent_color = $9, updated_at = NOW()
+     SET name = $2, tagline = $3, phone = $4, email = $5, address = $6, hours = $7, services = $8, accent_color = $9,
+         show_sample_gallery = $10, gallery_urls = $11, updated_at = NOW()
      WHERE slug = $1
      RETURNING ${LEAD_COLUMNS}`,
     [
@@ -144,6 +158,8 @@ export async function customizeLead(slug: string, input: CustomizeInput): Promis
       input.hours.trim().slice(0, 120),
       services || null,
       accent || null,
+      input.show_sample_gallery !== false,
+      galleryUrls || null,
     ],
   );
   return rows[0] ?? null;

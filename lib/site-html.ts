@@ -5,7 +5,9 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
   const accent = site.accent || defaultAccent(site.niche);
   const base = options?.assetBase ?? "";
   const hero = base ? `${base}/hero.jpg` : site.hero;
-  const gallery = base
+  const gallery = site.customGallery
+    ? site.gallery
+    : base
     ? [`${base}/gallery-1.jpg`, `${base}/gallery-2.jpg`, `${base}/gallery-3.jpg`]
     : site.gallery;
   const ratingLine = site.rating
@@ -27,6 +29,12 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
   const photos = gallery
     .map((src, index) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(site.name)} work photo ${index + 1}" />`)
     .join("");
+  const gallerySection = !site.showGallery
+    ? ""
+    : site.customGallery
+      ? `<section><p class="kicker">Our work</p><h2>A closer look at our work</h2><div class="gallery">${photos}</div></section>`
+      : `<section><p class="kicker">Sample photo layout</p><h2>Your own photos go right here</h2><p>Sample photos — replace them with your own or hide this gallery anytime in your editor.</p><div class="gallery">${photos}</div></section>`;
+
   const email = site.email ? `<a href="mailto:${escapeHtml(site.email)}">${escapeHtml(site.email)}</a>` : "";
 
   return `<!DOCTYPE html>
@@ -75,11 +83,7 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
     </div>
   </section>
   <main class="wrap">
-    <section>
-      <p class="kicker">Recent work</p>
-      <h2>A closer look at the finish</h2>
-      <div class="gallery">${photos}</div>
-    </section>
+    ${gallerySection}
     <section class="trust">
       <article><strong>Top-Rated in ${escapeHtml(site.city)}</strong><span>${site.rating ? `${escapeHtml(site.rating)} stars from local customers` : "Trusted local service"}</span></article>
       <article><strong>Fast Free Estimates</strong><span>Clear pricing before the work starts</span></article>

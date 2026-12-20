@@ -128,7 +128,7 @@ export async function fulfillSession(sessionId: string): Promise<{ order: Order;
   let lead = order.slug ? await getLeadBySlug(order.slug) : null;
   if (!lead && order.lead_id) {
     const rows = await sql<Lead>(
-      `SELECT id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, created_at, updated_at FROM leads WHERE id = $1`,
+      `SELECT id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, show_sample_gallery, gallery_urls, created_at, updated_at FROM leads WHERE id = $1`,
       [order.lead_id],
     );
     lead = rows[0] ?? null;

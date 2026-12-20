@@ -14,6 +14,8 @@ type LeadView = {
   services: string | null;
   accent_color: string | null;
   niche: string;
+  show_sample_gallery?: boolean | null;
+  gallery_urls?: string | null;
 };
 
 export function ClaimedClient({
@@ -88,6 +90,8 @@ export function ClaimedClient({
         hours: form.get("hours"),
         services: form.get("services"),
         accent_color: form.get("accent_color"),
+        show_sample_gallery: form.get("show_sample_gallery") === "on",
+        gallery_urls: form.get("gallery_urls") ?? "",
       }),
     });
     const data = (await response.json()) as { lead?: LeadView; error?: string };
@@ -227,6 +231,11 @@ export function ClaimedClient({
                 <input name="hours" defaultValue={current.hours} placeholder="Hours" />
                 <textarea name="services" rows={5} defaultValue={current.services ?? ""} placeholder="Services, one per line. Add a price if you want, e.g. Full detail — from $199" />
                 <input name="accent_color" defaultValue={current.accent_color ?? ""} placeholder="Accent color, e.g. #1C7C8C" />
+                <label className="gallery-toggle">
+                  <input type="checkbox" name="show_sample_gallery" defaultChecked={current.show_sample_gallery !== false} />
+                  <span><strong>Show sample photo gallery</strong><br /><span className="sd-muted">Uncheck to hide the sample photos. Your live site and download will show your hero, reviews, services, and quote form instead.</span></span>
+                </label>
+                <textarea name="gallery_urls" rows={3} defaultValue={current.gallery_urls ?? ""} placeholder="Optional: your own photo links, one per line (up to 3, starting with https://). These replace the sample photos." />
                 <button className="sd-btn" disabled={busy} type="submit">{busy ? "Saving…" : "Save changes"}</button>
               </form>
             </section>

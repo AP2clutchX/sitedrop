@@ -18,6 +18,8 @@ export type Lead = {
   published: boolean;
   source: string;
   price_cents: number | null;
+  show_sample_gallery: boolean | null;
+  gallery_urls: string | null;
   created_at: string;
   updated_at: string;
 };

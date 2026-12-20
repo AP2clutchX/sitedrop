@@ -21,6 +21,8 @@ export async function POST(request: Request) {
       hours: String(body.hours ?? ""),
       services: String(body.services ?? ""),
       accent_color: String(body.accent_color ?? ""),
+      show_sample_gallery: body.show_sample_gallery !== false && body.show_sample_gallery !== "false",
+      gallery_urls: String(body.gallery_urls ?? ""),
     });
     const fresh = lead ?? (await getLeadBySlug(order.slug));
     return Response.json(
