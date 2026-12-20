@@ -3,6 +3,7 @@ import { formatRating, placeLabel } from "./format";
 import { parseServices } from "./leads";
 import { nichePhotos } from "./photos";
 import type { Lead } from "./types";
+import { formatPrice } from "./pricing";
 
 export type SiteModel = {
   slug: string;
@@ -29,6 +30,7 @@ export type SiteModel = {
   faqs: { q: string; a: string }[];
   hero: string;
   gallery: string[];
+  priceLabel: string;
 };
 
 const ACCENTS: Record<string, string> = {
@@ -59,6 +61,7 @@ export function buildSiteModel(lead: Lead): SiteModel {
   const photos = nichePhotos(lead.niche);
   return {
     slug: lead.slug,
+    priceLabel: formatPrice(lead.price_cents),
     name: lead.name,
     niche: lead.niche,
     nicheLabel: nicheLabel(lead.niche),

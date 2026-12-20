@@ -5,6 +5,7 @@ import { LEAD_STATUSES, NICHES, nicheLabel } from "@/lib/niches";
 import { smsHref, telHref } from "@/lib/format";
 import { previewUrlFor } from "@/lib/public-url";
 import { dmScript, emailScript, smsScript } from "@/lib/scripts";
+import { formatPrice, priceDollars } from "@/lib/pricing";
 import { US_STATES } from "@/lib/states";
 
 type LeadRow = {
@@ -18,6 +19,7 @@ type LeadRow = {
   rating: string | number | null;
   review_count: number | null;
   status: string;
+  price_cents?: number | null;
   previewUrl: string;
   sms: string;
   dm: string;
@@ -29,10 +31,59 @@ function withLiveOrigin(lead: LeadRow, origin: string): LeadRow {
   return {
     ...lead,
     previewUrl,
-    sms: smsScript({ name: lead.name, previewUrl }),
-    dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
-    email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
+    sms: smsScript({ name: lead.name, previewUrl, price: formatPrice(lead.price_cents) }),
+    dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
+    email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
   };
+}
+
+
+function PriceEditor({ lead, onSaved }: { lead: LeadRow; onSaved: (id: number, priceCents: number) => void }) {
+  const saved = String(priceDollars(lead.price_cents));
+  const [value, setValue] = useState(saved);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [message, setMessage] = useState("");
+  useEffect(() => { setValue(saved); }, [saved]);
+
+  async function save() {
+    setState("saving");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/leads/${lead.id}/price`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ price: value }),
+      });
+      const data = (await response.json()) as { priceCents?: number; error?: string };
+      if (!response.ok || !data.priceCents) throw new Error(data.error || "Could not save price.");
+      onSaved(lead.id, data.priceCents);
+      setState("saved");
+      setMessage(`Saved $${Math.round(data.priceCents / 100)}`);
+      window.setTimeout(() => setState("idle"), 2500);
+    } catch (error) {
+      setState("error");
+      setMessage(error instanceof Error ? error.message : "Could not save price.");
+    }
+  }
+
+  return (
+    <div className="price-editor">
+      <label className="price-editor-field">
+        <span>$</span>
+        <input
+          inputMode="numeric"
+          aria-label={`Price for ${lead.name}`}
+          value={value}
+          onChange={(event) => { setValue(event.target.value.replace(/[^0-9]/g, "")); setState("idle"); setMessage(""); }}
+          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void save(); } }}
+        />
+      </label>
+      <button type="button" onClick={() => void save()} disabled={state === "saving" || value === saved}>
+        {state === "saving" ? "Saving…" : "Save"}
+      </button>
+      {message ? <span className={state === "error" ? "price-editor-msg price-editor-error" : "price-editor-msg"}>{message}</span> : null}
+    </div>
+  );
 }
 
 type OrderRow = {
@@ -167,6 +218,10 @@ export function AdminApp() {
     setLeads((current) => current.map((lead) => (lead.id === id ? { ...lead, status: next } : lead)));
   }
 
+  function onPriceSaved(id: number, priceCents: number) {
+    setLeads((current) => current.map((lead) => (lead.id === id ? withLiveOrigin({ ...lead, price_cents: priceCents }, window.location.origin) : lead)));
+  }
+
   async function toggleAlerts() {
     const next = !alertsOn;
     if (next) {
@@ -272,6 +327,7 @@ export function AdminApp() {
                     <button type="button" onClick={() => copy(lead.previewUrl)}>Copy link</button>
                     <a href={lead.previewUrl} target="_blank" rel="noreferrer">Open preview</a>
                   </div>
+                  <PriceEditor lead={lead} onSaved={onPriceSaved} />
                   <select value={lead.status} onChange={(event) => updateStatus(lead.id, event.target.value)}>
                     {LEAD_STATUSES.map((item) => <option key={item}>{item}</option>)}
                   </select>
@@ -288,6 +344,7 @@ export function AdminApp() {
                     <th>Rating</th>
                     <th>Phone</th>
                     <th>Outreach</th>
+                    <th>Price</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -308,6 +365,9 @@ export function AdminApp() {
                           <button type="button" onClick={() => copy(lead.previewUrl)}>Copy link</button>
                           <a href={lead.previewUrl} target="_blank" rel="noreferrer">Open preview</a>
                         </div>
+                      </td>
+                      <td>
+                        <PriceEditor lead={lead} onSaved={onPriceSaved} />
                       </td>
                       <td>
                         <select value={lead.status} onChange={(event) => updateStatus(lead.id, event.target.value)}>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function ClaimBanner({ name, slug }: { name: string; slug: string }) {
+export function ClaimBanner({ name, slug, price = "$249" }: { name: string; slug: string; price?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,11 +29,11 @@ export function ClaimBanner({ name, slug }: { name: string; slug: string }) {
       <div className="claim-banner-inner">
         <p>
           Custom website preview built for <strong>{name}</strong> — Love how this looks? Claim & launch it on your domain for{" "}
-          <strong>$249 one-time</strong> (no monthly agency fees).
+          <strong>{price} one-time</strong> (no monthly agency fees).
           {error ? ` ${error}` : ""}
         </p>
         <button className="sd-btn" type="button" onClick={claim} disabled={busy}>
-          {busy ? "Opening checkout…" : "Claim This Site — $249"}
+          {busy ? "Opening checkout…" : `Claim This Site — ${price}`}
         </button>
       </div>
     </div>

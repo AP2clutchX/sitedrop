@@ -5,7 +5,7 @@ import { isNiche, isLeadStatus } from "./niches";
 import { isStateCode } from "./states";
 import type { Lead } from "./types";
 
-const LEAD_COLUMNS = `id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, created_at, updated_at`;
+const LEAD_COLUMNS = `id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, created_at, updated_at`;
 
 export async function listLeads(): Promise<Lead[]> {
   return sql<Lead>(`SELECT ${LEAD_COLUMNS} FROM leads ORDER BY state ASC, city ASC, name ASC`);
@@ -145,6 +145,14 @@ export async function customizeLead(slug: string, input: CustomizeInput): Promis
       services || null,
       accent || null,
     ],
+  );
+  return rows[0] ?? null;
+}
+
+export async function updateLeadPrice(id: number, priceCents: number): Promise<Lead | null> {
+  const rows = await sql<Lead>(
+    `UPDATE leads SET price_cents = $2, updated_at = NOW() WHERE id = $1 RETURNING ${LEAD_COLUMNS}`,
+    [id, priceCents],
   );
   return rows[0] ?? null;
 }

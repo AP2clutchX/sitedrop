@@ -11,7 +11,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
 
   return (
     <div className="site" data-niche={site.niche} style={{ ["--site-accent" as string]: accent }}>
-      {mode === "preview" ? <ClaimBanner name={site.name} slug={site.slug} /> : null}
+      {mode === "preview" ? <ClaimBanner name={site.name} slug={site.slug} price={site.priceLabel} /> : null}
       <section
         className="site-hero-bleed"
         id="top"
@@ -132,7 +132,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
           {mode === "live" ? <p>Your site is live and ready to share.</p> : null}
         </footer>
       </div>
-      {mode === "preview" ? <ClaimBanner name={site.name} slug={site.slug} /> : null}
+      {mode === "preview" ? <ClaimBanner name={site.name} slug={site.slug} price={site.priceLabel} /> : null}
       <div className="site-callbar">
         <a className="site-btn accent" style={{ width: "100%" }} href={telHref(site.phone)}>Call Now</a>
       </div>

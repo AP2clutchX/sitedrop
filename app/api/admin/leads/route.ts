@@ -2,6 +2,7 @@ import { isAdminRequest, unauthorized } from "@/lib/auth";
 import { createLead, listLeads } from "@/lib/leads";
 import { previewUrlFor, publicBaseUrl } from "@/lib/public-url";
 import { dmScript, emailScript, smsScript } from "@/lib/scripts";
+import { formatPrice } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,9 @@ export async function GET(request: Request) {
       return {
         ...lead,
         previewUrl,
-        sms: smsScript({ name: lead.name, previewUrl }),
-        dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
-        email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
+        sms: smsScript({ name: lead.name, previewUrl, price: formatPrice(lead.price_cents) }),
+        dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
+        email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
       };
     }),
   }, { headers: { "cache-control": "no-store" } });
@@ -44,9 +45,9 @@ export async function POST(request: Request) {
     return Response.json({
       lead,
       previewUrl,
-      sms: smsScript({ name: lead.name, previewUrl }),
-      dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
-      email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl }),
+      sms: smsScript({ name: lead.name, previewUrl, price: formatPrice(lead.price_cents) }),
+      dm: dmScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
+      email: emailScript({ name: lead.name, city: lead.city, state: lead.state, previewUrl, price: formatPrice(lead.price_cents) }),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save the business.";

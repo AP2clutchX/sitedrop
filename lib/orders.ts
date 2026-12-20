@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { sql } from "./db";
 import { getLeadBySlug, publishLead } from "./leads";
 import type { Lead, Order } from "./types";
+import { effectivePriceCents, formatPrice } from "./pricing";
 
 const ORDER_COLUMNS = `id, lead_id, slug, business_name, stripe_session_id, amount_cents, status, payment_status, preferred_domain, owner_email, notes, created_at, paid_at, delivered_at`;
 
@@ -26,6 +27,7 @@ export async function createCheckout(request: Request, slug: string | null): Pro
     lead = await getLeadBySlug(slug);
     if (!lead) throw new Error("That preview was not found.");
   }
+  const priceCents = effectivePriceCents(lead?.price_cents);
   const stripe = stripeClient();
   const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
   if (!stripe) {
@@ -33,8 +35,8 @@ export async function createCheckout(request: Request, slug: string | null): Pro
     const sessionId = `preview_${randomBytes(16).toString("hex")}`;
     await sql(
       `INSERT INTO orders (lead_id, slug, business_name, stripe_session_id, amount_cents, status, payment_status)
-       VALUES ($1,$2,$3,$4,24900,'pending','unpaid')`,
-      [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", sessionId],
+       VALUES ($1,$2,$3,$4,$5,'pending','unpaid')`,
+      [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", sessionId, priceCents],
     );
     return { url: `${origin}/claimed?session_id=${encodeURIComponent(sessionId)}`, preview: true };
   }
@@ -48,10 +50,10 @@ export async function createCheckout(request: Request, slug: string | null): Pro
         quantity: 1,
         price_data: {
           currency: "usd",
-          unit_amount: 24900,
+          unit_amount: priceCents,
           product_data: {
             name: lead ? `${lead.name} website launch` : "SiteDrop website launch",
-            description: "Custom mobile website, click-to-call, quote form, and launch. One-time $249.",
+            description: `Custom mobile website, click-to-call, quote form, and launch. One-time ${formatPrice(priceCents)}.`,
           },
         },
       },
@@ -61,9 +63,9 @@ export async function createCheckout(request: Request, slug: string | null): Pro
   if (!session.id || !session.url) throw new Error("Stripe did not return a checkout URL.");
   await sql(
     `INSERT INTO orders (lead_id, slug, business_name, stripe_session_id, amount_cents, status, payment_status)
-     VALUES ($1,$2,$3,$4,24900,'pending','unpaid')
+     VALUES ($1,$2,$3,$4,$5,'pending','unpaid')
      ON CONFLICT (stripe_session_id) DO NOTHING`,
-    [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", session.id],
+    [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", session.id, priceCents],
   );
   return { url: session.url, preview: false };
 }
@@ -98,15 +100,17 @@ export async function fulfillSession(sessionId: string): Promise<{ order: Order;
     if (!stripe) throw new Error("Checkout is not configured.");
     const session = await stripe.checkout.sessions.retrieve(sessionId);
     if (session.payment_status !== "paid") throw new Error("Payment is not complete yet.");
-    if ((session.amount_total ?? 0) < 24900) throw new Error("Payment amount did not match.");
+    // Compare against what this checkout was created for (supports negotiated per-lead prices).
+    const expectedCents = order?.amount_cents && order.amount_cents > 0 ? order.amount_cents : 4900;
+    if ((session.amount_total ?? 0) < expectedCents) throw new Error("Payment amount did not match.");
     const slug = session.metadata?.slug || order?.slug || null;
     const lead = slug ? await getLeadBySlug(slug) : null;
     if (!order) {
       await sql(
         `INSERT INTO orders (lead_id, slug, business_name, stripe_session_id, amount_cents, status, payment_status, paid_at)
-         VALUES ($1,$2,$3,$4,24900,'paid','paid',NOW())
+         VALUES ($1,$2,$3,$4,$5,'paid','paid',NOW())
          ON CONFLICT (stripe_session_id) DO NOTHING`,
-        [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", sessionId],
+        [lead?.id ?? null, lead?.slug ?? null, lead?.name ?? "SiteDrop website", sessionId, session.amount_total ?? 24900],
       );
       order = await getOrderBySession(sessionId);
     }
@@ -124,7 +128,7 @@ export async function fulfillSession(sessionId: string): Promise<{ order: Order;
   let lead = order.slug ? await getLeadBySlug(order.slug) : null;
   if (!lead && order.lead_id) {
     const rows = await sql<Lead>(
-      `SELECT id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, created_at, updated_at FROM leads WHERE id = $1`,
+      `SELECT id, slug, name, niche, city, state, phone, address, rating, review_count, hours, status, tagline, email, accent_color, services, published, source, price_cents, created_at, updated_at FROM leads WHERE id = $1`,
       [order.lead_id],
     );
     lead = rows[0] ?? null;

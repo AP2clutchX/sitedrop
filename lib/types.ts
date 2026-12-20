@@ -17,6 +17,7 @@ export type Lead = {
   services: string | null;
   published: boolean;
   source: string;
+  price_cents: number | null;
   created_at: string;
   updated_at: string;
 };
