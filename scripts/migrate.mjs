@@ -9,7 +9,13 @@ if (url === "" || files.length === 0) {
   console.log("migrate: nothing to do");
   process.exit(0);
 }
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url });
+const conn = process.env.DATABASE_URL_UNPOOLED?.trim() || url;
+function postgresSsl(cs) {
+  if (cs.includes("sslmode=disable") || cs.includes("localhost") || cs.includes("127.0.0.1")) return false;
+  try { if (!new URL(cs).hostname.includes(".")) return false; } catch {}
+  return { rejectUnauthorized: false };
+}
+const client = new pg.Client({ connectionString: conn, ssl: postgresSsl(conn) });
 await client.connect();
 try {
   await client.query("set lock_timeout = '60s'");

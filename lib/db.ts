@@ -18,7 +18,7 @@ export async function sql<T = Record<string, unknown>>(
 ): Promise<T[]> {
   await ready();
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, ssl: postgresSsl(databaseUrl), max: 5 });
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
   const building =
@@ -35,6 +35,19 @@ export async function sql<T = Record<string, unknown>>(
   return (await (await cache.dbLocal).query<T>(text, params)).rows;
 }
 
+
+function postgresSsl(connectionString: string): false | { rejectUnauthorized: boolean } {
+  if (connectionString.includes("sslmode=disable")) return false;
+  if (connectionString.includes("localhost") || connectionString.includes("127.0.0.1")) return false;
+  try {
+    const host = new URL(connectionString).hostname;
+    if (!host.includes(".")) return false;
+    return { rejectUnauthorized: false };
+  } catch {
+    return { rejectUnauthorized: false };
+  }
+}
+
 async function ready(): Promise<void> {
   cache.dbReady ??= boot().catch((error: unknown) => {
     cache.dbReady = undefined;
@@ -45,7 +58,7 @@ async function ready(): Promise<void> {
 
 async function boot(): Promise<void> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, ssl: postgresSsl(databaseUrl), max: 5 });
     await cache.dbPool.query(
       "CREATE TABLE IF NOT EXISTS schema_migrations (name text primary key, applied_at timestamptz not null default now())",
     );
