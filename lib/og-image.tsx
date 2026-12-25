@@ -111,7 +111,13 @@ export function renderSiteOgImage(site: SiteModel, mode: "preview" | "live") {
                 fontWeight: 700,
               }}
             >
-              <span style={{ color: "#fbbf24" }}>★★★★★</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <svg key={i} width="20" height="20" viewBox="0 0 24 24" fill="#fbbf24">
+                    <path d="M12 2.6l2.86 5.98 6.54.86-4.8 4.55 1.2 6.5L12 17.35l-5.8 3.14 1.2-6.5-4.8-4.55 6.54-.86L12 2.6Z" />
+                  </svg>
+                ))}
+              </div>
               <span>{site.rating}</span>
               <span style={{ opacity: 0.65, fontWeight: 500 }}>({reviews.toLocaleString("en-US")})</span>
             </div>

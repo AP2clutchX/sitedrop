@@ -596,7 +596,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
               </div>
               <div className="lx-claim-box">
                 <span className="lx-claim-pill">One-time · No monthly fees</span>
-                <div className="lx-claim-price">{site.priceLabel}</div>
+                <div className="lx-claim-amount">{site.priceLabel}</div>
                 <p className="lx-claim-sub">
                   Pay once. You take full ownership of {site.name}&rsquo;s site, editor, and downloadable files immediately after checkout.
                 </p>
