@@ -625,7 +625,8 @@
   .lx .lx-form { grid-template-columns: 1fr; gap: 14px; }
   .lx .lx-form-submit { width: 100%; justify-self: stretch; justify-content: space-between; }
 
-  .lx-claim-card { grid-template-columns: 1fr; border-radius: 28px; padding: 30px 22px; }
+  .lx-claim-card { grid-template-columns: minmax(0, 1fr); border-radius: 28px; padding: 30px 22px; }
+  .lx-claim-copy, .lx-claim-buy { min-width: 0; }
   .lx-claim-includes { grid-template-columns: 1fr; }
   .lx-claim-lead { font-size: 16.5px; }
 
