@@ -235,7 +235,7 @@
   padding: 0 28px;
   font-size: 16px;
 }
-.lx-btn-accent {
+.lx .lx-btn-accent {
   background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
   color: var(--accent-ink);
 }
@@ -257,7 +257,7 @@
   0%, 62% { transform: translateX(-120%); }
   85%, 100% { transform: translateX(130%); }
 }
-.lx-btn-glass {
+.lx .lx-btn-glass {
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -268,7 +268,7 @@
   background: rgba(255, 255, 255, 0.22);
   border-color: rgba(255, 255, 255, 0.55);
 }
-.lx-btn-outline-light {
+.lx .lx-btn-outline-light {
   background: rgba(255, 255, 255, 0.06);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.26);
@@ -277,7 +277,7 @@
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.5);
 }
-.lx-btn-dark {
+.lx .lx-btn-dark {
   background: var(--dark);
   color: #ffffff;
 }
@@ -1676,7 +1676,7 @@
   color: var(--dark-muted);
 }
 .lx-claim-cta { width: 100%; }
-.lx-btn-claim {
+.lx .lx-btn-claim {
   width: 100%;
   min-height: 58px;
   padding: 0 24px;
