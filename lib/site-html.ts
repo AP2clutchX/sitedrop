@@ -9,7 +9,7 @@ function readableInk(hex: string): string {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? "#07090d" : "#ffffff";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.28 ? "#07090d" : "#ffffff";
 }
 
 function monogram(name: string): string {
