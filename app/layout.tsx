@@ -5,11 +5,13 @@ import "./globals.css";
 const outfit = Outfit({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
 });
 

@@ -36,13 +36,13 @@ export type SiteModel = {
 };
 
 const ACCENTS: Record<string, string> = {
-  "auto-detailing": "#5FD8C8",
-  "pressure-washing": "#1F8FA3",
-  handyman: "#C8862F",
-  landscaping: "#4F8A3F",
-  barbershop: "#D2A95C",
-  "mobile-mechanic": "#F0A92A",
-  general: "#C4512C",
+  "auto-detailing": "#00E5C3",
+  "pressure-washing": "#00B4FF",
+  handyman: "#FF6B1A",
+  landscaping: "#22C55E",
+  barbershop: "#F2B949",
+  "mobile-mechanic": "#FF7A00",
+  general: "#FF4D2D",
 };
 
 export function defaultAccent(niche: string): string {
