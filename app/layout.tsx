@@ -10,6 +10,7 @@ const outfit = Outfit({
 const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {

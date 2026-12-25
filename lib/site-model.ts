@@ -36,12 +36,12 @@ export type SiteModel = {
 };
 
 const ACCENTS: Record<string, string> = {
-  "auto-detailing": "#7EE0D2",
-  "pressure-washing": "#1C7C8C",
-  handyman: "#3E5C45",
-  landscaping: "#3F6B3A",
-  barbershop: "#C6A15B",
-  "mobile-mechanic": "#E0A126",
+  "auto-detailing": "#5FD8C8",
+  "pressure-washing": "#1F8FA3",
+  handyman: "#C8862F",
+  landscaping: "#4F8A3F",
+  barbershop: "#D2A95C",
+  "mobile-mechanic": "#F0A92A",
   general: "#C4512C",
 };
 
