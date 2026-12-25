@@ -1,5 +1,13 @@
 import { escapeHtml, mapsEmbedSrc, mapsLink, smsHref, telHref } from "./format";
+import { buildFaviconDataUri } from "./og-image";
 import { defaultAccent, type SiteModel } from "./site-model";
+
+const BEFORE_AFTER_NICHES = new Set([
+  "pressure-washing",
+  "auto-detailing",
+  "landscaping",
+  "handyman",
+]);
 
 function readableInk(hex: string): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
@@ -17,7 +25,7 @@ function monogram(name: string): string {
   return words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "•";
 }
 
-/** Static download version of the business site, styled to match the v2 live design. */
+/** Static download version of the business site, styled to match the v3 live design. */
 export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }): string {
   const accent = site.accent || defaultAccent(site.niche);
   const accentInk = readableInk(accent);
@@ -33,12 +41,22 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
   const hasRating = Boolean(site.rating) && Number(site.rating) > 0;
   const reviews = site.reviewCount ?? 0;
   const reviewWord = reviews === 1 ? "review" : "reviews";
+  const isBarber = site.niche === "barbershop";
+  const primaryCta = site.cta || (isBarber ? "Book a chair" : "Get a free quote");
+  const favicon = buildFaviconDataUri(site.name, site.niche, site.accent);
   const stars = (rating: string) => {
     const pct = Math.max(0, Math.min(100, (Number(rating) / 5) * 100));
     return `<span class="stars" role="img" aria-label="${e(rating)} out of 5 stars"><span class="stars-base">★★★★★</span><span class="stars-fill" style="width:${pct}%">★★★★★</span></span>`;
   };
   const call = e(telHref(site.phone));
-  const text = e(smsHref(site.phone, `Hi ${site.name}, I found your website and would like a quote.`));
+  const text = e(
+    smsHref(
+      site.phone,
+      isBarber
+        ? `Hi ${site.name}, I found your website and would like to book a chair.`
+        : `Hi ${site.name}, I found your website and would like a quote.`,
+    ),
+  );
   const heroWords = site.headline.trim().split(/\s+/);
   const heroTail = heroWords.length > 2 ? heroWords.pop() : null;
   const heroHead = heroWords.join(" ");
@@ -47,16 +65,41 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
     ...(hasRating ? [`★ ${site.rating} ON GOOGLE (${reviews.toLocaleString("en-US")} REVIEWS)`] : []),
     ...site.services.map((s) => s.title.toUpperCase()),
     site.place.toUpperCase(),
-    "FREE QUOTES",
+    isBarber ? "WALK-INS & APPOINTMENTS" : "FREE QUOTES",
   ];
   const marqueeGroup = marqueeItems
     .map((item) => `<span class="m-item"><span class="m-dot"></span>${e(item)}</span>`)
     .join("");
 
+  const showBeforeAfter = BEFORE_AFTER_NICHES.has(site.niche);
+  const baSrc = site.niche === "pressure-washing" ? hero : (gallery[0] ?? hero);
+  const beforeAfterSection = showBeforeAfter
+    ? `<section class="ba-sec" id="transform"><div class="wrap"><p class="kicker" style="color:rgba(255,255,255,.65)">Interactive preview</p><h2 style="color:#fff">See the <em>difference</em> in one swipe</h2><div class="ba-stage" id="ba-stage"><img class="ba-img" src="${e(baSrc)}" alt="${e(site.name)} after sample" /><div class="ba-clip" id="ba-clip" style="clip-path:inset(0 50% 0 0)"><img class="ba-img ba-dirty" src="${e(baSrc)}" alt="${e(site.name)} before sample" /></div><span class="ba-pill ba-b">Before</span><span class="ba-pill ba-a">After</span><div class="ba-line" id="ba-line" style="left:50%"><div class="ba-knob">↔</div></div><input class="ba-range" id="ba-range" type="range" min="6" max="94" value="50" aria-label="Compare before and after" /></div><p class="ba-note">Sample effect — replace with your own real job photos anytime in your editor.</p></div></section>`
+    : "";
+
+  let signatureSection = "";
+  if (site.niche === "barbershop") {
+    const rows = site.services
+      .map(
+        (s, i) =>
+          `<a class="b-row" href="${call}"><span class="b-num">${String(i + 1).padStart(2, "0")}</span><div class="b-txt"><strong>${e(s.title)}</strong><p>${e(s.detail)}</p></div><span class="b-go">Call to book →</span></a>`,
+      )
+      .join("");
+    signatureSection = `<section class="sig"><div class="wrap"><div class="b-card"><p class="kicker" style="color:rgba(255,255,255,.65)">Chair menu</p><h2 style="color:#fff">Crafted cuts &amp; <em>sharp finishes</em></h2><div class="b-list">${rows}</div></div></div></section>`;
+  } else if (site.niche === "auto-detailing" || site.niche === "pressure-washing") {
+    const cards = site.tiers
+      .map(
+        (t, i) =>
+          `<article class="tier${i === 1 ? " feat" : ""}"><span class="t-tag">${i === 1 ? "Most requested" : `Package 0${i + 1}`}</span><h3>${e(t.name)}</h3><p>${e(t.blurb)}</p><ul>${t.items.map((it) => `<li>✓ ${e(it)}</li>`).join("")}</ul><a class="btn${i === 1 ? "" : " dark"}" href="${call}">Get a free quote →</a></article>`,
+      )
+      .join("");
+    signatureSection = `<section class="sig"><div class="wrap"><p class="kicker">${site.niche === "auto-detailing" ? "Detailing packages" : "Wash packages"}</p><h2>Choose your <em>package</em></h2><div class="tiers">${cards}</div></div></section>`;
+  }
+
   const services = site.services
     .map(
       (service, i) =>
-        `<article class="card${i === 0 ? " card-hero" : ""}"><div class="card-top"><span class="num">${String(i + 1).padStart(2, "0")}</span></div><h3>${e(service.title)}</h3><p>${e(service.detail)}</p><a class="card-link" href="${call}">Request free quote →</a></article>`,
+        `<article class="card${i === 0 ? " card-hero" : ""}"><div class="card-top"><span class="num">${String(i + 1).padStart(2, "0")}</span></div><h3>${e(service.title)}</h3><p>${e(service.detail)}</p><a class="card-link" href="${call}">${isBarber ? "Call to book →" : "Request free quote →"}</a></article>`,
     )
     .join("");
   const faqs = site.faqs
@@ -82,101 +125,136 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${e(site.name)} · ${e(site.place)}</title>
-  <meta name="description" content="${e(site.name)} in ${e(site.place)}. Call ${e(site.phone)}." />
+  <meta name="description" content="${e(site.tagline)}" />
+  <link rel="icon" href="${favicon}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500..700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600;1,700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    :root { --accent: ${e(accent)}; --accent-ink: ${accentInk}; --bg: #f5f8fc; --ink: #0b0f17; --muted: #525d6d; --line: rgba(11,15,23,.1); --dark: #070b12; }
+    :root { --accent: ${e(accent)}; --accent-ink: ${e(accentInk)}; --ink: #0b0f17; --muted: #525d6d; --surface: #f4f8fc; --dark: #070b12; --dark2: #101724; }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: Outfit, ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+    body { margin: 0; font-family: 'Outfit', system-ui, sans-serif; color: var(--ink); background: var(--surface); -webkit-font-smoothing: antialiased; overflow-x: clip; }
     a { color: inherit; }
-    h1, h2, h3 { font-family: Outfit, ui-sans-serif, system-ui, sans-serif; font-weight: 900; margin: 0; }
-    h1 em, h2 em { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; color: var(--accent); }
-    .wrap { width: min(1200px, calc(100% - 32px)); margin: 0 auto; }
-    .hero { position: relative; min-height: min(90vh, 860px); color: #fff; display: flex; flex-direction: column; justify-content: space-between; background: var(--dark); overflow: hidden; }
-    .hero::before { content: ""; position: absolute; inset: 0; background: url("${e(hero)}") center/cover; filter: saturate(1.18) contrast(1.06) brightness(1.04); }
-    .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(5,9,16,.82), rgba(5,9,16,.44) 45%, rgba(5,9,16,.1)), linear-gradient(180deg, rgba(5,9,16,.55), rgba(5,9,16,.06) 28%, rgba(5,9,16,.9)); }
-    .brand { position: relative; z-index: 2; padding: 20px 0 8px; }
-    .brand .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand-name { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 17px; text-decoration: none; min-width: 0; }
-    .mark { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 15px; }
-    .hero-body { position: relative; z-index: 2; padding: 40px 0 56px; margin-top: auto; }
-    .badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.14); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.28); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; text-decoration: none; }
-    .hero h1 { font-size: clamp(38px, 7.2vw, 92px); line-height: .96; letter-spacing: -.045em; max-width: 14ch; }
-    .hero .lead { max-width: 580px; font-size: clamp(16px, 1.8vw, 20px); line-height: 1.55; color: rgba(255,255,255,.88); margin: 16px 0 0; }
-    .stars { position: relative; display: inline-block; letter-spacing: 2px; line-height: 1; font-size: 15px; }
-    .stars-base { color: rgba(255,255,255,.24); }
-    .stars-fill { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: #ffb800; }
+    .wrap { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+    .hero { position: relative; min-height: min(820px, 94vh); display: flex; flex-direction: column; justify-content: space-between; color: #fff; overflow: hidden; background: var(--dark); }
+    .hero-bg { position: absolute; inset: 0; background: url('${e(hero)}') center/cover no-repeat; animation: kb 24s ease-in-out infinite; }
+    @keyframes kb { 0%,100% { transform: scale(1.03); } 50% { transform: scale(1.1); } }
+    .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(5,9,16,.84) 0%, rgba(5,9,16,.48) 54%, rgba(5,9,16,.18) 100%), linear-gradient(180deg, rgba(5,9,16,.48) 0%, transparent 32%, rgba(5,9,16,.86) 100%); }
+    .hero > .brand, .hero > .hero-body { position: relative; z-index: 2; }
+    .brand { padding: 24px 0; }
+    .brand .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand-name { display: inline-flex; align-items: center; gap: 12px; font-weight: 800; font-size: 18px; text-decoration: none; }
+    .mark { width: 42px; height: 42px; border-radius: 13px; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
+    .hero-body { padding: 48px 0 64px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(7,11,18,.58); border: 1px solid rgba(255,255,255,.22); font-size: 13px; font-weight: 700; text-decoration: none; backdrop-filter: blur(12px); }
+    .stars { position: relative; display: inline-block; color: rgba(255,255,255,.28); letter-spacing: 1px; }
+    .stars-fill { position: absolute; left: 0; top: 0; overflow: hidden; color: #f6b73c; white-space: nowrap; }
+    h1 { font-size: clamp(40px, 7.6vw, 84px); line-height: 1.02; letter-spacing: -.03em; font-weight: 900; margin: 0; max-width: 14ch; }
+    h1 em, h2 em { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 700; color: var(--accent); }
+    .lead { font-size: clamp(16.5px, 2vw, 20px); line-height: 1.55; max-width: 48ch; color: rgba(255,255,255,.88); margin: 18px 0 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 26px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 800; font-size: 15.5px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 800; font-size: 15px; }
     .btn.light { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.32); }
-    .marquee { background: var(--accent); color: var(--accent-ink); padding: 12px 0; overflow: hidden; }
-    .m-track { display: flex; width: max-content; animation: m 28s linear infinite; }
-    .m-group { display: flex; gap: 26px; padding-right: 26px; }
-    .m-item { display: inline-flex; align-items: center; gap: 26px; font-size: 12.5px; font-weight: 800; letter-spacing: .12em; white-space: nowrap; }
-    .m-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: .5; }
-    @keyframes m { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    section { padding: clamp(56px, 7vw, 104px) 0; }
-    .kicker { text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 800; color: var(--muted); margin: 0 0 12px; }
-    h2 { font-size: clamp(32px, 4.4vw, 54px); line-height: 1.02; letter-spacing: -.04em; margin-bottom: 24px; }
-    .note { color: var(--muted); margin: -12px 0 24px; max-width: 620px; }
-    .facts { padding: 26px 0 0; }
+    .btn.dark { background: var(--dark); color: #fff; }
+    .marquee { background: var(--accent); color: var(--accent-ink); overflow: hidden; padding: 13px 0; font-weight: 900; font-size: 12.5px; letter-spacing: .12em; }
+    .m-track { display: flex; width: max-content; animation: marq 32s linear infinite; }
+    .m-group { display: flex; align-items: center; gap: 26px; padding-right: 26px; }
+    .m-item { display: inline-flex; align-items: center; gap: 26px; white-space: nowrap; }
+    .m-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .55; }
+    @keyframes marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    section { padding: clamp(54px, 7.5vw, 96px) 0; }
+    .facts { padding-top: 32px; padding-bottom: 0; }
     .facts-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-    .facts-card div { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 20px 22px; display: grid; gap: 4px; }
-    .facts-card strong { font-weight: 800; font-size: 19px; }
-    .facts-card span { color: var(--muted); font-size: 14px; }
-    .facts-card .stars-base { color: rgba(11,15,23,.14); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .card { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 24px; padding: 26px 24px; }
-    .card .num { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 20px; color: rgba(11,15,23,.25); }
-    .card h3 { font-size: 22px; margin: 12px 0 8px; }
-    .card p { color: var(--muted); line-height: 1.6; margin: 0; }
-    .card-link { display: inline-block; margin-top: 16px; font-weight: 750; text-decoration: none; font-size: 14.5px; }
-    .reviews { background: var(--dark); color: #f6f8fc; }
-    .reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px; align-items: center; }
-    .reviews p { color: rgba(246,248,252,.72); font-size: 17.5px; line-height: 1.65; }
-    .rating-card { justify-self: center; width: min(100%, 380px); text-align: center; padding: 34px 28px; border-radius: 30px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); }
-    .rating-big { font-size: 108px; font-weight: 900; line-height: 1; letter-spacing: -.05em; margin: 8px 0; }
-    .rating-card .stars { font-size: 26px; }
-    .gallery { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 140px; gap: 14px; }
-    .g { position: relative; margin: 0; overflow: hidden; border-radius: 24px; }
+    .facts-card > div { background: #fff; border: 1px solid rgba(11,15,23,.09); border-radius: 20px; padding: 20px; }
+    .facts-card strong { display: block; font-size: 19px; font-weight: 800; }
+    .facts-card span { display: block; color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+    .kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+    h2 { font-size: clamp(30px, 4.8vw, 50px); line-height: 1.04; letter-spacing: -.025em; font-weight: 900; margin: 0 0 16px; }
+    .ba-sec { background: var(--dark); color: #fff; }
+    .ba-stage { position: relative; aspect-ratio: 16/9; border-radius: 24px; overflow: hidden; margin-top: 24px; user-select: none; }
+    .ba-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ba-clip { position: absolute; inset: 0; }
+    .ba-dirty { filter: grayscale(.68) brightness(.52) contrast(1.18) sepia(.28); }
+    .ba-pill { position: absolute; top: 14px; z-index: 3; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .ba-b { left: 14px; background: rgba(7,11,18,.78); color: #fff; }
+    .ba-a { right: 14px; background: var(--accent); color: var(--accent-ink); }
+    .ba-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; z-index: 3; pointer-events: none; }
+    .ba-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; font-weight: 900; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+    .ba-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 4; margin: 0; }
+    .ba-note { color: rgba(255,255,255,.68); font-size: 13.5px; margin-top: 12px; }
+    .sig { background: #eaf1f8; }
+    .b-card { background: linear-gradient(155deg, var(--dark), var(--dark2)); border-radius: 28px; padding: clamp(24px, 4vw, 48px); color: #fff; }
+    .b-list { display: flex; flex-direction: column; margin-top: 12px; }
+    .b-row { display: flex; align-items: center; gap: 16px; padding: 18px 8px; border-bottom: 1px solid rgba(255,255,255,.1); text-decoration: none; }
+    .b-num { color: var(--accent); font-weight: 800; font-size: 13px; }
+    .b-txt { flex: 1; }
+    .b-txt strong { display: block; font-size: 18px; }
+    .b-txt p { margin: 4px 0 0; font-size: 14px; color: rgba(255,255,255,.72); }
+    .b-go { color: var(--accent); font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+    .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 24px; }
+    .tier { background: #fff; border: 1px solid rgba(11,15,23,.09); border-radius: 24px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+    .tier.feat { background: linear-gradient(155deg, var(--dark), var(--dark2)); color: #fff; }
+    .t-tag { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; padding: 5px 10px; border-radius: 999px; background: rgba(11,15,23,.07); }
+    .tier.feat .t-tag { background: var(--accent); color: var(--accent-ink); }
+    .tier h3 { margin: 0; font-size: 24px; }
+    .tier p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .tier.feat p { color: rgba(255,255,255,.74); }
+    .tier ul { list-style: none; padding: 0; margin: 4px 0 auto; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; }
+    .card { background: #fff; border: 1px solid rgba(11,15,23,.09); border-radius: 24px; padding: 26px; display: flex; flex-direction: column; }
+    .card-hero { background: var(--dark); color: #fff; }
+    .card-hero p { color: rgba(255,255,255,.76); }
+    .num { font-size: 12px; font-weight: 900; color: var(--muted); letter-spacing: .12em; }
+    .card-hero .num { color: var(--accent); }
+    .card h3 { font-size: 22px; font-weight: 800; margin: 14px 0 8px; }
+    .card p { color: var(--muted); margin: 0; line-height: 1.6; font-size: 15px; }
+    .card-link { margin-top: 20px; text-decoration: none; font-weight: 800; font-size: 14px; }
+    .reviews { background: var(--dark); color: #fff; }
+    .reviews-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 36px; align-items: center; }
+    .rating-card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 28px; padding: 32px; text-align: center; }
+    .rating-big { font-size: 72px; font-weight: 900; line-height: .95; }
+    .gallery { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 135px; gap: 14px; margin-top: 24px; }
+    .g { position: relative; margin: 0; border-radius: 20px; overflow: hidden; }
+    .g1 { grid-column: span 7; grid-row: span 3; }
+    .g2, .g3 { grid-column: span 5; grid-row: span 2; }
+    .g4 { grid-column: span 7; grid-row: span 2; }
     .g img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .g1 { grid-column: span 7; grid-row: span 4; } .g2, .g3 { grid-column: span 5; grid-row: span 2; } .g4 { display: none; }
-    .g figcaption { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #fff; background: rgba(7,11,18,.68); }
-    .area-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); background: var(--dark); color: #f6f8fc; border-radius: 30px; overflow: hidden; }
-    .area-info { padding: clamp(28px, 4.5vw, 52px); }
-    .area-info ul { list-style: none; padding: 0; margin: 22px 0 28px; }
-    .area-info li { padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
-    .area-info small { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); }
-    .area-card iframe { width: 100%; min-height: 420px; height: 100%; border: 0; display: block; }
-    details { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 0 22px; margin-bottom: 10px; }
+    .g figcaption { position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(7,11,18,.78); color: #fff; font-size: 11px; font-weight: 700; }
+    .note { color: var(--muted); font-size: 14.5px; margin: 0; }
+    .area-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); border-radius: 28px; overflow: hidden; background: var(--dark); color: #fff; }
+    .area-info { padding: clamp(28px, 4vw, 48px); }
+    .area-info ul { list-style: none; padding: 0; margin: 20px 0 24px; display: grid; gap: 12px; }
+    .area-info small { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+    .area-card iframe { width: 100%; height: 100%; min-height: 360px; border: 0; }
+    details { border-bottom: 1px solid rgba(11,15,23,.12); }
     summary { cursor: pointer; font-weight: 800; font-size: 18px; padding: 18px 0; list-style: none; }
     summary::-webkit-details-marker { display: none; }
     details p { color: var(--muted); margin: 0 0 18px; line-height: 1.65; }
-    footer { background: var(--dark); color: rgba(246,248,252,.72); padding: 64px 0 100px; }
+    footer { background: var(--dark); color: rgba(246,248,252,.72); padding: 64px 0 112px; }
     .foot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; padding-top: 32px; }
     .foot-grid strong { display: block; color: #fff; font-size: 20px; margin-bottom: 8px; }
     .foot-grid a, .foot-grid span { display: block; padding: 3px 0; text-decoration: none; font-size: 14.5px; }
-    .callbar { display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; padding: 6px; border-radius: 999px; background: rgba(7,11,18,.9); gap: 6px; }
+    .callbar { display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; padding: 6px; border-radius: 999px; background: rgba(7,11,18,.92); gap: 6px; backdrop-filter: blur(14px); }
     .callbar a { flex: 1; text-align: center; padding: 12px; border-radius: 999px; text-decoration: none; font-weight: 800; font-size: 14px; background: rgba(255,255,255,.12); color: #fff; }
     .callbar a:first-child { background: var(--accent); color: var(--accent-ink); }
     @media (max-width: 720px) {
       .brand .btn { display: none; }
       .actions { flex-direction: column; }
       .actions .btn { width: 100%; }
+      .ba-stage { aspect-ratio: 4/3; }
       .gallery { grid-auto-rows: 110px; }
       .g1 { grid-column: span 12; grid-row: span 3; }
       .g2, .g3 { grid-column: span 6; grid-row: span 2; }
       .callbar { display: flex; }
     }
-    @media (prefers-reduced-motion: reduce) { .m-track { animation: none; flex-wrap: wrap; } }
+    @media (prefers-reduced-motion: reduce) { .m-track, .hero-bg { animation: none; } .m-track { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
   <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"></div>
     <div class="brand"><div class="wrap"><a class="brand-name" href="#top"><span class="mark">${e(monogram(site.name))}</span><span>${e(site.name)}</span></a><a class="btn" href="${call}">Call ${e(site.phone)}</a></div></div>
     <div class="hero-body"><div class="wrap">
       <div class="badges">
@@ -185,7 +263,7 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
       </div>
       <h1>${e(heroHead)}${heroTail ? ` <em>${e(heroTail)}</em>` : ""}</h1>
       <p class="lead">${e(site.tagline)}</p>
-      <div class="actions"><a class="btn" href="${call}">Call ${e(site.phone)}</a><a class="btn light" href="${text}">Text for a free quote →</a></div>
+      <div class="actions"><a class="btn" href="${call}">Call ${e(site.phone)}</a><a class="btn light" href="${text}">Text us →</a></div>
     </div></div>
   </section>
   <div class="marquee"><div class="m-track"><div class="m-group">${marqueeGroup}</div><div class="m-group" aria-hidden="true">${marqueeGroup}</div></div></div>
@@ -193,8 +271,10 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
     <div><strong>${hasRating ? `${e(site.rating!)} on Google` : e(site.city)}</strong><span>${hasRating ? `${reviews.toLocaleString("en-US")} customer ${reviewWord}` : "Local service area"}</span></div>
     <div><strong>${e(site.place)}</strong><span>Local service &amp; nearby areas</span></div>
     <div><strong>Hours</strong><span>${e(site.hours)}</span></div>
-    <div><strong><a href="${call}">${e(site.phone)}</a></strong><span>Call or text for a free quote</span></div>
+    <div><strong><a href="${call}">${e(site.phone)}</a></strong><span>${isBarber ? "Call or text to book" : "Call or text for a free quote"}</span></div>
   </div></div></section>
+  ${beforeAfterSection}
+  ${signatureSection}
   <section id="services"><div class="wrap"><p class="kicker">Services</p><h2>What ${e(site.name)} <em>does best</em></h2><div class="grid">${services}</div></div></section>
   <section class="reviews" id="reviews"><div class="wrap reviews-grid">
     <div><p class="kicker" style="color:rgba(255,255,255,.65)">Reviews</p><h2>${hasRating ? `Rated <em>${e(site.rating!)} stars</em> on Google` : `Local service in <em>${e(site.city)}</em>`}</h2><p>${hasRating ? `${e(site.name)} holds a ${e(site.rating!)}-star rating across ${reviews.toLocaleString("en-US")} Google ${reviewWord}.` : "Easy to reach, easy to book, and focused on doing the job right."}</p><div class="actions"><a class="btn" href="${call}">Call ${e(site.phone)}</a><a class="btn light" href="${e(mapsLink(site.name + " " + site.address))}" target="_blank" rel="noreferrer">See on Google Maps →</a></div></div>
@@ -206,8 +286,9 @@ export function renderSiteHtml(site: SiteModel, options?: { assetBase?: string }
     <iframe title="Map of ${e(site.name)}" src="${e(mapsEmbedSrc(site.address))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
   </div></div></section>
   <section id="faq"><div class="wrap"><p class="kicker">FAQ</p><h2>Questions <em>customers ask</em></h2>${faqs}</div></section>
-  <footer><div class="wrap"><h2>Get your free quote <em>today</em></h2><div class="actions"><a class="btn" href="${call}">Call ${e(site.phone)}</a><a class="btn light" href="${text}">Text us</a></div><div class="foot-grid"><div><strong>${e(site.name)}</strong><span>${e(site.nicheLabel)} in ${e(site.place)}</span></div><div><a href="${call}">${e(site.phone)}</a>${email}<a href="${e(mapsLink(site.address))}" target="_blank" rel="noreferrer">${e(site.address)}</a></div><div><span>${hours}</span></div></div></div></footer>
+  <footer><div class="wrap"><h2>${e(primaryCta)} <em>today</em></h2><div class="actions"><a class="btn" href="${call}">Call ${e(site.phone)}</a><a class="btn light" href="${text}">Text us</a></div><div class="foot-grid"><div><strong>${e(site.name)}</strong><span>${e(site.nicheLabel)} in ${e(site.place)}</span></div><div><a href="${call}">${e(site.phone)}</a>${email}<a href="${e(mapsLink(site.address))}" target="_blank" rel="noreferrer">${e(site.address)}</a></div><div><span>${hours}</span></div></div></div></footer>
   <div class="callbar"><a href="${call}">Call</a><a href="${text}">Text</a></div>
+  ${showBeforeAfter ? `<script>(function(){var r=document.getElementById('ba-range'),c=document.getElementById('ba-clip'),l=document.getElementById('ba-line');if(!r||!c||!l)return;r.addEventListener('input',function(){var v=r.value;c.style.clipPath='inset(0 '+(100-v)+'% 0 0)';l.style.left=v+'%';});})();</script>` : ""}
 </body>
 </html>`;
 }

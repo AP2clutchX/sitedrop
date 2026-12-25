@@ -1896,3 +1896,981 @@
   .lx-hero-media { transform: none; }
   .lx.lx-motion [data-reveal] { opacity: 1; transform: none; }
 }
+
+
+/* ==========================================================================
+   SiteDrop v3 — Agency-Grade Craft, Niche Signatures, Live Status & Motion
+   ========================================================================== */
+
+@keyframes lxKenBurns {
+  0% { transform: translate3d(0, var(--hero-shift), 0) scale(1.03); }
+  50% { transform: translate3d(-1.2%, calc(var(--hero-shift) - 0.8%), 0) scale(1.1); }
+  100% { transform: translate3d(0, var(--hero-shift), 0) scale(1.03); }
+}
+
+@keyframes lxPulseDot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+}
+
+@keyframes lxClaimSheen {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Subtle Ken Burns + architectural hero grid */
+.lx-hero-media {
+  animation: lxKenBurns 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lx-hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 65% at 30% 45%, #000 0%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 30% 45%, #000 0%, transparent 80%);
+}
+
+/* Refined hero typography optical spacing */
+.lx-hero-title {
+  letter-spacing: -0.028em;
+  line-height: 1.03;
+}
+.lx-hero-accent {
+  padding-right: 0.06em;
+}
+
+.lx-btn-ghost-hero {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.lx-btn-ghost-hero:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.lx-btn-ink {
+  background: var(--dark);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lx-btn-ink:hover {
+  background: var(--dark-2);
+  transform: translateY(-1px);
+}
+
+/* Live Open/Closed status badge */
+.lx-open-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(7, 11, 18, 0.62);
+  color: #f8fafc;
+  white-space: nowrap;
+}
+.lx-open-pill.is-open .lx-open-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #22c55e;
+  animation: lxPulseDot 2.2s ease-in-out infinite;
+}
+.lx-open-pill.is-closed .lx-open-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+.lx-open-pill.is-compact {
+  padding: 5px 10px;
+  font-size: 11.5px;
+}
+
+.lx-area-status {
+  margin: 14px 0 4px;
+}
+.lx-footer-open {
+  margin-top: 12px;
+}
+
+/* Sticky condensing translucent navbar */
+.lx-sticky-nav {
+  position: fixed;
+  top: var(--claimbar-h, 0px);
+  left: 0;
+  right: 0;
+  z-index: 52;
+  background: rgba(7, 11, 18, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  transform: translateY(-120%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+.lx.is-past-hero .lx-sticky-nav {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.lx-sticky-nav-inner {
+  min-height: 56px;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.lx-sticky-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  min-width: 0;
+}
+.lx-brand-mark-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 12px;
+  flex: none;
+}
+.lx-sticky-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.lx-sticky-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lx-sticky-links a {
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(248, 250, 252, 0.78);
+  padding: 6px 11px;
+  border-radius: 999px;
+  transition: background 0.2s, color 0.2s;
+}
+.lx-sticky-links a:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.lx-sticky-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.lx-sticky-call {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Per-Niche Signature Sections
+   ========================================================================== */
+
+/* 1. Barbershop luxury editorial chair menu */
+.lx-sig-barber {
+  background: var(--surface-alt);
+}
+.lx-barber-card {
+  background: linear-gradient(155deg, var(--dark) 0%, var(--dark-2) 100%);
+  color: var(--dark-ink);
+  border-radius: 32px;
+  padding: clamp(28px, 4.5vw, 54px);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.22);
+}
+.lx-barber-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  flex-wrap: wrap;
+}
+.lx-barber-head h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  margin: 10px 0 0;
+  color: #ffffff;
+}
+.lx-barber-head h2 em {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  color: var(--accent);
+}
+.lx-barber-note {
+  max-width: 340px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--dark-muted);
+  margin: 0;
+}
+.lx-barber-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+.lx-barber-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 10px;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s, transform 0.2s;
+  border-radius: 14px;
+}
+.lx-barber-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.lx-barber-row-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.lx-barber-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+  padding-top: 4px;
+  letter-spacing: 0.08em;
+}
+.lx-barber-row strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.lx-barber-row p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--dark-muted);
+}
+.lx-barber-dots {
+  flex: 0 1 90px;
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.24);
+  height: 1px;
+}
+.lx-barber-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.lx-barber-foot {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 2. Auto Detailing & Pressure Washing Packages (zero fake prices) */
+.lx-sig-tiers {
+  background: var(--surface-alt);
+}
+.lx-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 32px;
+}
+.lx-tier {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  box-shadow: 0 12px 32px rgba(11, 15, 23, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.lx-tier:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px rgba(11, 15, 23, 0.09);
+}
+.lx-tier.is-featured {
+  background: linear-gradient(160deg, var(--dark) 0%, var(--dark-2) 100%);
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 24px 52px rgba(4, 14, 28, 0.24);
+}
+.lx-tier-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
+}
+.lx-tier.is-featured .lx-tier-tag {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lx-tier h3 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 14px 0 6px;
+}
+.lx-tier-blurb {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.lx-tier.is-featured .lx-tier-blurb {
+  color: var(--dark-muted);
+}
+.lx-tier-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.lx-tier-items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.lx-tier-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--ink);
+  flex: none;
+}
+.lx-tier.is-featured .lx-tier-check {
+  background: color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.08));
+  color: var(--accent);
+}
+.lx-tier-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* 3. Landscaping seasonal grid */
+.lx-sig-seasons {
+  background: var(--surface-alt);
+}
+.lx-season-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+}
+.lx-season-card {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px 20px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.lx-season-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: 0 16px 34px rgba(11, 15, 23, 0.08);
+}
+.lx-season-pill {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
+}
+.lx-season-card h3 {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 4px 0 0;
+}
+.lx-season-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  flex: 1;
+}
+
+/* 4. Mobile Mechanic "We come to you" */
+.lx-mech-shell {
+  background: linear-gradient(155deg, var(--dark) 0%, var(--dark-2) 100%);
+  color: #ffffff;
+  border-radius: 32px;
+  padding: clamp(28px, 4.5vw, 52px);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.1));
+}
+.lx-mech-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 28px;
+}
+.lx-mech-step {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 22px;
+}
+.lx-mech-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 900;
+}
+.lx-mech-step h3 {
+  margin: 14px 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.lx-mech-step p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dark-muted);
+}
+.lx-mech-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.lx-chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
+}
+.lx-chip-link:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* 5. Handyman quick punch-list */
+.lx-handy-card {
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: clamp(24px, 4vw, 42px);
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 28px;
+  align-items: center;
+  box-shadow: 0 14px 36px rgba(11, 15, 23, 0.05);
+}
+.lx-handy-card h2 {
+  font-size: clamp(26px, 3.6vw, 38px);
+  margin: 8px 0 10px;
+  line-height: 1.08;
+}
+.lx-handy-card h2 em {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+}
+.lx-handy-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.lx-handy-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 700;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.lx-handy-chip:hover {
+  background: var(--dark);
+  color: #ffffff;
+  border-color: var(--dark);
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   Gallery Lightbox
+   ========================================================================== */
+.lx-gallery-trigger {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  position: relative;
+}
+.lx-gallery-trigger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lx-gallery-item:hover .lx-gallery-trigger img {
+  transform: scale(1.04);
+}
+.lx-gallery-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 11, 18, 0.65);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.lx-gallery-item:hover .lx-gallery-zoom {
+  opacity: 1;
+}
+.lx-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 8, 14, 0.88);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.lx-lightbox-inner {
+  position: relative;
+  max-width: min(980px, 100%);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lx-lightbox-inner img {
+  max-width: 100%;
+  max-height: 76vh;
+  border-radius: 20px;
+  object-fit: contain;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+}
+.lx-lightbox-close {
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 20, 30, 0.92);
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer;
+}
+.lx-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(248, 250, 252, 0.84);
+  font-size: 13.5px;
+}
+.lx-lightbox-nav {
+  display: flex;
+  gap: 8px;
+}
+.lx-lightbox-nav button {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   2-Step Interactive Quote / Booking Widget
+   ========================================================================== */
+.lx-form-v3 {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.lx-form-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.lx-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.lx-step-pill span {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  background: rgba(11, 15, 23, 0.08);
+}
+.lx-step-pill.is-active {
+  background: var(--dark);
+  color: #ffffff;
+  border-color: var(--dark);
+}
+.lx-step-pill.is-active span {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lx-step-pill.is-done {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.lx-step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.lx-form-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lx-service-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.lx-pick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+.lx-pick:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.lx-pick.is-selected {
+  background: color-mix(in srgb, var(--accent) 14%, #ffffff);
+  border-color: var(--accent);
+}
+.lx-pick-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(11, 15, 23, 0.28);
+  flex: none;
+  position: relative;
+}
+.lx-pick.is-selected .lx-pick-dot {
+  border-color: var(--dark);
+  background: var(--accent);
+}
+.lx-timing-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lx-timing-btn {
+  padding: 10px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+.lx-timing-btn.is-selected {
+  background: var(--dark);
+  color: #ffffff;
+  border-color: var(--dark);
+}
+.lx-form-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.lx-form-summary small {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.lx-form-summary strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.lx-summary-edit {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.lx-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.lx-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lx-form-back {
+  padding: 0 16px;
+  min-height: 50px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.lx-form-actions .lx-form-submit {
+  flex: 1;
+}
+.lx-form-done {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lx-form-done-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lx-form-reset {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Claim Card Sheen + Unobstructed Mobile Callbar Tucking
+   ========================================================================== */
+.lx-claim-card {
+  position: relative;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, rgba(255, 255, 255, 0.14));
+  box-shadow:
+    0 28px 70px rgba(3, 10, 22, 0.34),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+.lx-claim-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(120deg, transparent 15%, var(--accent) 50%, var(--accent-2) 65%, transparent 85%);
+  background-size: 240% 240%;
+  animation: lxClaimSheen 8s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+/* Gracefully tuck the mobile floating callbar when the owner is viewing #claim */
+.lx.is-at-claim .lx-callbar {
+  transform: translateY(140%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Responsive refinements for v3 */
+@media (max-width: 980px) {
+  .lx-sticky-links { display: none; }
+  .lx-tier-grid,
+  .lx-mech-steps,
+  .lx-handy-card {
+    grid-template-columns: 1fr;
+  }
+  .lx-season-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .lx-sticky-nav-inner { min-height: 50px; padding: 6px 0; }
+  .lx-sticky-name { max-width: 132px; font-size: 13.5px; }
+  .lx-sticky-call span { display: none; }
+  .lx-sticky-call { padding: 0 11px; }
+
+  /* Compact, balanced mobile hero CTA layout: full-width Call on top, Text + niche CTA below */
+  .lx-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .lx-hero-actions > :first-child {
+    grid-column: 1 / -1;
+  }
+  .lx-hero-actions .lx-btn {
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .lx-hero-title {
+    font-size: clamp(34px, 9.8vw, 44px);
+    line-height: 1.03;
+    letter-spacing: -0.028em;
+  }
+  .lx-open-pill {
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+  .lx-barber-dots { display: none; }
+  .lx-barber-row { padding: 16px 6px; }
+  .lx-season-grid,
+  .lx-handy-chips,
+  .lx-service-picks,
+  .lx-form-row {
+    grid-template-columns: 1fr;
+  }
+  .lx-timing-picks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lx-footer {
+    padding-bottom: 108px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-hero-media,
+  .lx-open-pill.is-open .lx-open-dot,
+  .lx-claim-card::before {
+    animation: none !important;
+  }
+}

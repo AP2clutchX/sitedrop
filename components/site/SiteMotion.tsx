@@ -2,7 +2,31 @@
 
 import { useEffect } from "react";
 
-/** Adds scroll-reveal, animated counters, sticky-nav state and hero parallax. Content stays visible without JS. */
+function animateCounter(el: HTMLElement) {
+  const target = Number(el.dataset.countTo);
+  if (!Number.isFinite(target)) return;
+  const decimals = Number(el.dataset.countDecimals ?? "0");
+  const duration = 950;
+  const start = performance.now();
+  const format = (v: number) =>
+    decimals > 0
+      ? v.toFixed(decimals)
+      : Math.round(v).toLocaleString("en-US");
+
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = format(target * eased);
+    if (t < 1) requestAnimationFrame(tick);
+    else el.textContent = format(target);
+  };
+  requestAnimationFrame(tick);
+}
+
+/**
+ * Progressive scroll reveals, animated counters, sticky condensing nav,
+ * claim-section callbar tucking, and service-to-quote prefill.
+ */
 export function SiteMotion() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".lx");
@@ -12,6 +36,9 @@ export function SiteMotion() {
     const counters = Array.from(root.querySelectorAll<HTMLElement>("[data-count-to]"));
 
     let io: IntersectionObserver | null = null;
+    let counterIo: IntersectionObserver | null = null;
+    let claimIo: IntersectionObserver | null = null;
+
     if (!reduce && "IntersectionObserver" in window) {
       root.classList.add("lx-motion");
       io = new IntersectionObserver(
@@ -23,46 +50,55 @@ export function SiteMotion() {
             }
           }
         },
-        { threshold: 0.06, rootMargin: "0px 0px -4% 0px" },
+        { rootMargin: "0px 0px -6% 0px", threshold: 0.05 },
       );
-      items.forEach((el) => io?.observe(el));
-    }
-
-    let counterIo: IntersectionObserver | null = null;
-    if (!reduce && "IntersectionObserver" in window && counters.length > 0) {
-      const animateCount = (el: HTMLElement) => {
-        const target = Number(el.dataset.countTo);
-        const decimals = Number(el.dataset.countDecimals || "0");
-        const suffix = el.dataset.countSuffix || "";
-        if (!Number.isFinite(target)) return;
-        const duration = 950;
-        const start = performance.now();
-        const step = (now: number) => {
-          const t = Math.min(1, (now - start) / duration);
-          const eased = 1 - Math.pow(1 - t, 3);
-          const value = target * eased;
-          el.textContent =
-            decimals > 0
-              ? value.toFixed(decimals) + suffix
-              : Math.round(value).toLocaleString("en-US") + suffix;
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      };
+      for (const el of items) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.96) el.classList.add("is-in");
+        else io.observe(el);
+      }
 
       counterIo = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
-              animateCount(entry.target as HTMLElement);
-              counterIo?.unobserve(entry.target);
+              const el = entry.target as HTMLElement;
+              if (!el.dataset.counted) {
+                el.dataset.counted = "1";
+                animateCounter(el);
+              }
+              counterIo?.unobserve(el);
             }
           }
         },
-        { threshold: 0.25 },
+        { threshold: 0.35 },
       );
-      counters.forEach((el) => counterIo?.observe(el));
+      for (const c of counters) counterIo.observe(c);
     }
+
+    const claimEl = root.querySelector<HTMLElement>("#claim");
+    if (claimEl && "IntersectionObserver" in window) {
+      claimIo = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            root.classList.toggle("is-at-claim", entry.isIntersecting);
+          }
+        },
+        { threshold: 0.15 },
+      );
+      claimIo.observe(claimEl);
+    }
+
+    // Wire [data-select-service] links to prefill the interactive quote form
+    const onClick = (ev: MouseEvent) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLElement>("[data-select-service]");
+      if (!target) return;
+      const service = target.dataset.selectService;
+      if (service) {
+        window.dispatchEvent(new CustomEvent("sitedrop:select-service", { detail: { service } }));
+      }
+    };
+    root.addEventListener("click", onClick);
 
     const hero = root.querySelector<HTMLElement>(".lx-hero");
     let ticking = false;
@@ -71,9 +107,9 @@ export function SiteMotion() {
       const y = window.scrollY;
       const heroBottom = hero ? hero.offsetTop + hero.offsetHeight : 400;
       root.classList.toggle("is-scrolled", y > 24);
-      root.classList.toggle("is-past-hero", y > heroBottom - 140);
+      root.classList.toggle("is-past-hero", y > heroBottom - 120);
       if (!reduce && hero && y < heroBottom) {
-        hero.style.setProperty("--hero-shift", `${Math.round(y * 0.16)}px`);
+        hero.style.setProperty("--hero-shift", `${Math.round(y * 0.14)}px`);
       }
     };
     const onScroll = () => {
@@ -94,6 +130,8 @@ export function SiteMotion() {
     return () => {
       io?.disconnect();
       counterIo?.disconnect();
+      claimIo?.disconnect();
+      root.removeEventListener("click", onClick);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("resize", measure);

@@ -1,6 +1,9 @@
 import { ClaimBanner, ClaimButton } from "@/components/ClaimBanner";
 import { QuoteForm } from "@/components/QuoteForm";
 import { BeforeAfterSlider } from "@/components/site/BeforeAfterSlider";
+import { GalleryLightbox } from "@/components/site/GalleryLightbox";
+import { NicheSignature } from "@/components/site/NicheSignature";
+import { OpenStatusBadge } from "@/components/site/OpenStatusBadge";
 import { SiteMotion, Stars } from "@/components/site/SiteMotion";
 import {
   IconArrow,
@@ -24,6 +27,15 @@ const BEFORE_AFTER_NICHES = new Set([
   "landscaping",
   "handyman",
 ]);
+
+const SIGNATURE_NAV: Record<string, { href: string; label: string }> = {
+  barbershop: { href: "#menu", label: "Menu" },
+  "auto-detailing": { href: "#packages", label: "Packages" },
+  "pressure-washing": { href: "#packages", label: "Packages" },
+  landscaping: { href: "#seasons", label: "Seasonal" },
+  "mobile-mechanic": { href: "#how-it-works", label: "How it works" },
+  handyman: { href: "#punch-list", label: "Punch list" },
+};
 
 function readableInk(hex: string): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex.trim());
@@ -56,8 +68,14 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
   const ratingValue = site.rating ? Number(site.rating) : null;
   const reviews = site.reviewCount ?? 0;
   const hasRating = ratingValue !== null && Number.isFinite(ratingValue) && ratingValue > 0;
+  const isBarber = site.niche === "barbershop";
   const call = telHref(site.phone);
-  const text = smsHref(site.phone, `Hi ${site.name}, I found your website and would like a quote.`);
+  const text = smsHref(
+    site.phone,
+    isBarber
+      ? `Hi ${site.name}, I found your website and would like to book a chair.`
+      : `Hi ${site.name}, I found your website and would like a quote.`,
+  );
   const hoursParts = splitHours(site.hours);
   const showGallery = mode === "preview" || site.showGallery;
   const ownPhotos = mode === "live" && site.customGallery;
@@ -67,13 +85,29 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
   const galleryPhotos = ownPhotos ? site.gallery : [site.hero, ...site.gallery].slice(0, 4);
   const showBeforeAfter = BEFORE_AFTER_NICHES.has(site.niche);
   const beforeAfterSrc = site.niche === "pressure-washing" ? site.hero : (site.gallery[0] ?? site.hero);
+  const sigNav = SIGNATURE_NAV[site.niche] ?? null;
+
+  let stepCounter = 0;
+  const nextStep = () => String(++stepCounter).padStart(2, "0");
+
+  const baStep = showBeforeAfter ? nextStep() : null;
+  const sigStep = sigNav ? nextStep() : null;
+  const servicesStep = nextStep();
+  const reviewsStep = nextStep();
+  const galleryStep = showGallery ? nextStep() : null;
+  const whyStep = nextStep();
+  const areaStep = nextStep();
+  const quoteStep = nextStep();
+  const faqStep = nextStep();
 
   const marqueeItems = [
     ...(hasRating ? [`★ ${site.rating} ON GOOGLE (${reviews.toLocaleString("en-US")} REVIEWS)`] : []),
     ...site.services.map((s) => s.title.toUpperCase()),
     site.place.toUpperCase(),
-    "FREE QUOTES",
+    isBarber ? "WALK-INS & APPOINTMENTS" : "FREE QUOTES",
   ];
+
+  const primaryQuoteLabel = site.cta || (isBarber ? "Book a chair" : "Get a free quote");
 
   return (
     <div
@@ -89,9 +123,34 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
       <SiteMotion />
       {mode === "preview" ? <ClaimBanner name={site.name} slug={site.slug} price={site.priceLabel} /> : null}
 
+      {/* Sticky condensing nav that glides in after the hero */}
+      <div className="lx-sticky-nav" aria-label="Quick navigation">
+        <div className="lx-wrap lx-sticky-nav-inner">
+          <a className="lx-sticky-brand" href="#top">
+            <span className="lx-brand-mark lx-brand-mark-sm" aria-hidden="true">{monogram(site.name)}</span>
+            <span className="lx-sticky-name">{site.name}</span>
+          </a>
+          <nav className="lx-sticky-links" aria-label="Page sections">
+            {showBeforeAfter ? <a href="#transform">Before &amp; After</a> : null}
+            {sigNav ? <a href={sigNav.href}>{sigNav.label}</a> : null}
+            <a href="#services">Services</a>
+            <a href="#reviews">Reviews</a>
+            <a href="#area">Area</a>
+          </nav>
+          <div className="lx-sticky-right">
+            <OpenStatusBadge hours={site.hours} state={site.state} compact />
+            <a className="lx-btn lx-btn-accent lx-sticky-call" href={call}>
+              <IconPhone />
+              <span>{site.phone}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <section className="lx-hero" id="top">
         <div className="lx-hero-media" style={{ backgroundImage: `url(${site.hero})` }} aria-hidden="true" />
         <div className="lx-hero-shade" aria-hidden="true" />
+        <div className="lx-hero-grid" aria-hidden="true" />
         <div className="lx-hero-sweep" aria-hidden="true" />
         <div className="lx-hero-glow" aria-hidden="true" />
 
@@ -106,6 +165,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
             </a>
             <nav className="lx-nav-links" aria-label="Sections">
               {showBeforeAfter ? <a href="#transform">Before &amp; After</a> : null}
+              {sigNav ? <a href={sigNav.href}>{sigNav.label}</a> : null}
               <a href="#services">Services</a>
               <a href="#reviews">Reviews</a>
               {showGallery ? <a href="#gallery">Gallery</a> : null}
@@ -134,6 +194,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
                   <span>{reviews.toLocaleString("en-US")} Google review{reviews === 1 ? "" : "s"}</span>
                 </a>
               ) : null}
+              <OpenStatusBadge hours={site.hours} state={site.state} />
             </div>
 
             <h1 className="lx-hero-title lx-hero-in" style={{ ["--d" as string]: "80ms" }}>
@@ -148,15 +209,19 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
                 <IconPhone />
                 <span>Call {site.phone}</span>
               </a>
-              <a className="lx-btn lx-btn-glass lx-btn-lg" href="#quote">
-                <span>Get a free quote</span>
+              <a className="lx-btn lx-btn-glass lx-btn-lg" href={text}>
+                <IconMessage />
+                <span>Text us</span>
+              </a>
+              <a className="lx-btn lx-btn-ghost-hero lx-btn-lg" href="#quote">
+                <span>{primaryQuoteLabel}</span>
                 <IconArrow />
               </a>
             </div>
           </div>
         </div>
 
-        <a className="lx-scroll-cue" href={showBeforeAfter ? "#transform" : "#services"} aria-label="Scroll down">
+        <a className="lx-scroll-cue" href={showBeforeAfter ? "#transform" : (sigNav?.href ?? "#services")} aria-label="Scroll down">
           <IconArrowDown />
         </a>
       </section>
@@ -213,18 +278,18 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
             <div className="lx-fact">
               <span className="lx-fact-ico"><IconPhone /></span>
               <strong><a href={call}>{site.phone}</a></strong>
-              <span>Call or text for a free quote</span>
+              <span>{isBarber ? "Call or text to book a chair" : "Call or text for a free quote"}</span>
             </div>
           </div>
         </div>
       </section>
 
-      {showBeforeAfter ? (
+      {showBeforeAfter && baStep ? (
         <section className="lx-section lx-ba-section" id="transform">
           <div className="lx-wrap">
             <div className="lx-head lx-head-split lx-head-light" data-reveal>
               <div>
-                <p className="lx-kicker lx-kicker-light"><span>01</span> Interactive preview</p>
+                <p className="lx-kicker lx-kicker-light"><span>{baStep}</span> Interactive preview</p>
                 <h2>See the <em>difference</em> in one swipe</h2>
               </div>
               <p className="lx-head-note">
@@ -243,15 +308,19 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
         </section>
       ) : null}
 
+      {sigStep ? <NicheSignature site={site} stepNum={sigStep} /> : null}
+
       <section className="lx-section lx-services" id="services">
         <div className="lx-wrap">
           <div className="lx-head lx-head-split" data-reveal>
             <div>
-              <p className="lx-kicker"><span>{showBeforeAfter ? "02" : "01"}</span> Services</p>
+              <p className="lx-kicker"><span>{servicesStep}</span> Services</p>
               <h2>What {site.name} <em>does best</em></h2>
             </div>
             <p className="lx-head-note">
-              Pick a service and request a free quote. Clear pricing before any work begins.
+              {isBarber
+                ? "Pick a service below to request a chair time, or call directly for today’s openings."
+                : "Tap any service to prefill your quote request. Clear pricing before any work begins."}
             </p>
           </div>
           <div className="lx-bento">
@@ -268,8 +337,8 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
                 </div>
                 <h3>{service.title}</h3>
                 <p>{service.detail}</p>
-                <a className="lx-service-link" href="#quote">
-                  <span>Request free quote</span>
+                <a className="lx-service-link" href="#quote" data-select-service={service.title}>
+                  <span>{isBarber ? "Book this service" : "Request free quote"}</span>
                   <IconArrow />
                 </a>
               </article>
@@ -282,7 +351,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
         <div className="lx-reviews-aura" aria-hidden="true" />
         <div className="lx-wrap lx-reviews-grid">
           <div className="lx-reviews-copy" data-reveal>
-            <p className="lx-kicker lx-kicker-light"><span>{showBeforeAfter ? "03" : "02"}</span> Verified reputation</p>
+            <p className="lx-kicker lx-kicker-light"><span>{reviewsStep}</span> Verified reputation</p>
             {hasRating ? (
               <>
                 <h2>Rated <em>{site.rating} stars</em> on Google</h2>
@@ -323,35 +392,23 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
         </div>
       </section>
 
-      {showGallery ? (
+      {showGallery && galleryStep ? (
         <section className="lx-section lx-gallery-section" id="gallery">
           <div className="lx-wrap">
             <div className="lx-head lx-head-split" data-reveal>
               <div>
-                <p className="lx-kicker"><span>{showBeforeAfter ? "04" : "03"}</span> {ownPhotos ? "Our work" : "Sample photo layout"}</p>
+                <p className="lx-kicker"><span>{galleryStep}</span> {ownPhotos ? "Our work" : "Sample photo layout"}</p>
                 <h2>{ownPhotos ? <>A closer look <em>at our work</em></> : <>Your own photos <em>go right here</em></>}</h2>
               </div>
               {!ownPhotos ? (
                 <p className="lx-head-note site-gallery-note">
                   {mode === "preview"
-                    ? "Sample placeholders. After claiming, swap in your own photos or hide this gallery in 1 click."
+                    ? "Sample placeholders. Tap any photo to inspect — after claiming, swap in your own photos or hide this gallery in 1 click."
                     : "Sample photos. Replace them with your own photo links or hide this gallery anytime in your editor."}
                 </p>
               ) : null}
             </div>
-            <div className={`lx-gallery lx-gallery-n${galleryPhotos.length}`} data-reveal>
-              {galleryPhotos.map((src, index) => (
-                <figure className={`lx-gallery-item lx-gallery-${index + 1}`} key={`${src}-${index}`}>
-                  <img
-                    src={src}
-                    alt={`${site.name} ${ownPhotos ? "work" : "sample"} photo ${index + 1}`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                  {!ownPhotos ? <figcaption>Sample photo</figcaption> : null}
-                </figure>
-              ))}
-            </div>
+            <GalleryLightbox photos={galleryPhotos} businessName={site.name} ownPhotos={ownPhotos} />
           </div>
         </section>
       ) : null}
@@ -370,7 +427,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
             </div>
           </div>
           <div className="lx-why-copy" data-reveal style={{ ["--d" as string]: "120ms" }}>
-            <p className="lx-kicker"><span>{showBeforeAfter ? "05" : "04"}</span> Why choose us</p>
+            <p className="lx-kicker"><span>{whyStep}</span> Why choose us</p>
             <h2>Local, reachable, <em>and easy to book</em></h2>
             <p className="lx-why-about">{site.about}</p>
             <ul className="lx-why-list">
@@ -384,8 +441,8 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
               <li>
                 <span className="lx-check"><IconCheck /></span>
                 <div>
-                  <strong>Free quotes</strong>
-                  <span>Clear pricing before the work starts</span>
+                  <strong>{isBarber ? "Easy booking" : "Free quotes"}</strong>
+                  <span>{isBarber ? "Call, text, or request a chair time in seconds" : "Clear pricing before the work starts"}</span>
                 </div>
               </li>
               <li>
@@ -411,9 +468,12 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
         <div className="lx-wrap">
           <div className="lx-area-card" data-reveal>
             <div className="lx-area-info">
-              <p className="lx-kicker lx-kicker-light"><span>{showBeforeAfter ? "06" : "05"}</span> Service area</p>
+              <p className="lx-kicker lx-kicker-light"><span>{areaStep}</span> Service area</p>
               <h2>Proudly serving <em>{site.city}</em></h2>
-              <p className="lx-area-lead">Based in {site.place}. Call to confirm we cover your address.</p>
+              <p className="lx-area-lead">Based in {site.place}. Call or text to confirm availability in your neighborhood.</p>
+              <div className="lx-area-status">
+                <OpenStatusBadge hours={site.hours} state={site.state} />
+              </div>
               <ul className="lx-area-list">
                 <li>
                   <IconPin />
@@ -438,37 +498,69 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
                 ) : null}
               </ul>
               <a className="lx-btn lx-btn-accent" href={mapsLink(site.address)} target="_blank" rel="noreferrer">
-                <span>Get directions</span><IconArrow />
+                <span>Open in Google Maps</span>
+                <IconArrow />
               </a>
             </div>
-            <div className="lx-area-map">
+            <div className="lx-map">
               <iframe
-                className="site-map"
-                title={`Map of ${site.name}`}
-                src={mapsEmbedSrc(site.address)}
+                title={`Map of ${site.place}`}
+                src={mapsEmbedSrc(site.address || site.place)}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
-              <div className="lx-map-pin" aria-hidden="true">
-                <IconPin />
-                <span>{site.city}</span>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="lx-section lx-faq site-faq" id="faq">
-        <div className="lx-wrap lx-faq-grid">
-          <div className="lx-faq-head" data-reveal>
-            <p className="lx-kicker"><span>{showBeforeAfter ? "07" : "06"}</span> FAQ</p>
-            <h2>Questions <em>customers ask</em></h2>
-            <p className="lx-faq-note">Don&apos;t see your question? Call or text and get a straight answer.</p>
-            <a className="lx-btn lx-btn-dark" href={call}><IconPhone /><span>{site.phone}</span></a>
+      <section className="lx-section lx-quote" id="quote">
+        <div className="lx-wrap lx-quote-grid">
+          <div className="lx-quote-copy" data-reveal>
+            <p className="lx-kicker"><span>{quoteStep}</span> {isBarber ? "Book a chair" : "Free quote"}</p>
+            <h2>{isBarber ? <>Reserve your <em>next cut</em></> : <>Get a fast, <em>clear quote</em></>}</h2>
+            <p className="lx-quote-lead">
+              {isBarber
+                ? `Pick what you are coming in for and send your info — ${site.name} will follow up to confirm your time.`
+                : `Tell ${site.name} what you need in two quick steps. We will follow up by phone with timing and a clear estimate.`}
+            </p>
+            <div className="lx-quote-direct">
+              <a className="lx-direct-card" href={call}>
+                <span className="lx-direct-ico"><IconPhone /></span>
+                <span>
+                  <small>Call directly</small>
+                  <strong>{site.phone}</strong>
+                </span>
+              </a>
+              <a className="lx-direct-card" href={text}>
+                <span className="lx-direct-ico"><IconMessage /></span>
+                <span>
+                  <small>Send a text</small>
+                  <strong>Tap to message</strong>
+                </span>
+              </a>
+            </div>
           </div>
-          <div className="lx-faq-list" data-reveal style={{ ["--d" as string]: "100ms" }}>
+          <div className="lx-quote-card" data-reveal style={{ ["--d" as string]: "100ms" }}>
+            <QuoteForm
+              slug={site.slug}
+              services={site.services.map((s) => s.title)}
+              ctaLabel={primaryQuoteLabel}
+              niche={site.niche}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="lx-section lx-faq" id="faq">
+        <div className="lx-wrap lx-faq-wrap">
+          <div className="lx-head" data-reveal>
+            <p className="lx-kicker"><span>{faqStep}</span> Common questions</p>
+            <h2>Answers <em>before you call</em></h2>
+          </div>
+          <div className="lx-faq-list" data-reveal>
             {site.faqs.map((faq, index) => (
-              <details key={faq.q} open={index === 0}>
+              <details className="lx-faq-item" key={faq.q} open={index === 0}>
                 <summary>
                   <span>{faq.q}</span>
                   <span className="lx-faq-plus" aria-hidden="true" />
@@ -480,68 +572,44 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
         </div>
       </section>
 
-      <section className="lx-section lx-quote" id="quote">
-        <div className="lx-wrap">
-          <div className="lx-quote-card" data-reveal>
-            <div className="lx-quote-side">
-              <p className="lx-kicker lx-kicker-light"><span>{showBeforeAfter ? "08" : "07"}</span> Free quote</p>
-              <h2>Tell {site.name} <em>what you need</em></h2>
-              <p>Send a few details and the business can follow up by phone with timing and a clear estimate.</p>
-              <div className="lx-quote-contact">
-                <a href={call}><span className="lx-quote-ico"><IconPhone /></span><span><small>Call</small>{site.phone}</span></a>
-                <a href={text}><span className="lx-quote-ico"><IconMessage /></span><span><small>Text</small>Send a message</span></a>
-              </div>
-            </div>
-            <div className="lx-quote-form">
-              <QuoteForm slug={site.slug} services={site.services.map((service) => service.title)} />
-            </div>
-          </div>
-        </div>
-      </section>
-
       {mode === "preview" ? (
         <section className="lx-section lx-claim" id="claim">
           <div className="lx-wrap">
             <div className="lx-claim-card" data-reveal>
-              <div className="lx-claim-glow" aria-hidden="true" />
               <div className="lx-claim-copy">
-                <p className="lx-claim-tag"><span className="lx-dot" /> Built &amp; ready to launch</p>
-                <h2>This site is already built for <em>{site.name}</em>.</h2>
-                <p className="lx-claim-lead">
-                  Your real name, phone number, Google rating, and {site.city} service area are already live on this page.
-                  Pay once, own it outright — zero monthly agency retainers.
+                <p className="lx-claim-badge">
+                  <span className="lx-claim-dot" aria-hidden="true" />
+                  Built exclusively for {site.name}
                 </p>
-                <ul className="lx-claim-includes">
-                  <li><IconCheck /> Phone-first agency design ready to share today</li>
-                  <li><IconCheck /> Instant tap-to-call, tap-to-text &amp; quote form</li>
-                  <li><IconCheck /> Easy editor for your text, photos, and brand color</li>
-                  <li><IconCheck /> Downloadable site files + step-by-step launch guide</li>
+                <h2>
+                  Your new website is <em>already built.</em>
+                </h2>
+                <p className="lx-claim-lead">
+                  Your real business name, phone number, Google rating, hours, and {site.city} service area are already live on this page. Pay once, own it outright — zero monthly agency retainers.
+                </p>
+                <ul className="lx-claim-points">
+                  <li><IconCheck /><span>Phone-first agency design ready to share today</span></li>
+                  <li><IconCheck /><span>Tap-to-call, tap-to-text &amp; 2-step quote widget</span></li>
+                  <li><IconCheck /><span>Easy editor for your text, photos &amp; brand color</span></li>
+                  <li><IconCheck /><span>Downloadable site files + step-by-step launch guide</span></li>
                 </ul>
               </div>
-              <div className="lx-claim-buy">
-                <span className="lx-claim-badge">One-time · No monthly fees</span>
-                <p className="lx-claim-buy-price">{site.priceLabel}</p>
-                <p className="lx-claim-buy-sub">Pay once. Yours to keep forever.</p>
+              <div className="lx-claim-box">
+                <span className="lx-claim-pill">One-time · No monthly fees</span>
+                <div className="lx-claim-price">{site.priceLabel}</div>
+                <p className="lx-claim-sub">
+                  Pay once. You take full ownership of {site.name}&rsquo;s site, editor, and downloadable files immediately after checkout.
+                </p>
                 <ClaimButton slug={site.slug} price={site.priceLabel} label={`Claim this site for ${site.priceLabel}`} />
-                <p className="lx-claim-secure">Instant delivery · Secure checkout by Stripe</p>
+                <p className="lx-claim-note">Instant access · Secure checkout via Stripe</p>
               </div>
             </div>
           </div>
         </section>
       ) : null}
 
-      <footer className="lx-footer site-footer">
+      <footer className="lx-footer">
         <div className="lx-wrap">
-          <div className="lx-footer-cta" data-reveal>
-            <div>
-              <p className="lx-kicker lx-kicker-light">Ready when you are</p>
-              <h2>Get your free quote <em>today</em></h2>
-            </div>
-            <div className="lx-footer-cta-actions">
-              <a className="lx-btn lx-btn-accent lx-btn-lg lx-btn-glow" href={call}><IconPhone /><span>Call {site.phone}</span></a>
-              <a className="lx-btn lx-btn-outline-light lx-btn-lg" href={text}><IconMessage /><span>Text us</span></a>
-            </div>
-          </div>
           <div className="lx-footer-grid">
             <div className="lx-footer-brand">
               <span className="lx-brand-mark" aria-hidden="true">{monogram(site.name)}</span>
@@ -550,10 +618,14 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
               {hasRating ? (
                 <p className="lx-footer-rating"><Stars rating={ratingValue!} className="lx-stars-sm" /> {site.rating} · {reviews.toLocaleString("en-US")} Google reviews</p>
               ) : null}
+              <div className="lx-footer-open">
+                <OpenStatusBadge hours={site.hours} state={site.state} />
+              </div>
             </div>
             <div>
               <p className="lx-footer-title">Contact</p>
               <a href={call}>{site.phone}</a>
+              <a href={text}>Text {site.phone}</a>
               {site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : null}
               <a href={mapsLink(site.address)} target="_blank" rel="noreferrer">{site.address}</a>
             </div>
@@ -564,10 +636,11 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
             <div>
               <p className="lx-footer-title">Explore</p>
               {showBeforeAfter ? <a href="#transform">Before &amp; After</a> : null}
+              {sigNav ? <a href={sigNav.href}>{sigNav.label}</a> : null}
               <a href="#services">Services</a>
               <a href="#reviews">Reviews</a>
               <a href="#area">Service area</a>
-              <a href="#quote">Free quote</a>
+              <a href="#quote">{primaryQuoteLabel}</a>
             </div>
           </div>
           <div className="lx-footer-bottom">
@@ -580,7 +653,7 @@ export function BusinessSite({ site, mode }: { site: SiteModel; mode: "preview" 
       <div className="site-callbar lx-callbar">
         <a className="lx-callbar-btn lx-callbar-call" href={call}><IconPhone /><span>Call</span></a>
         <a className="lx-callbar-btn lx-callbar-text" href={text}><IconMessage /><span>Text</span></a>
-        <a className="lx-callbar-btn lx-callbar-quote" href="#quote"><span>Free quote</span><IconArrow /></a>
+        <a className="lx-callbar-btn lx-callbar-quote" href="#quote"><span>{isBarber ? "Book" : "Free quote"}</span><IconArrow /></a>
       </div>
     </div>
   );
